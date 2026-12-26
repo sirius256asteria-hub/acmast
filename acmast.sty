@@ -1,0 +1,207 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{acmast}[2026/12/25 Physics writing base macros and packages]
+
+% ===== パッケージオプション =====
+% uprightd   : 微分記号 d を立体 (\mathrm{d}) にする（デフォルトはイタリック）
+% nodisplay  : \everymath{\displaystyle} を無効化する
+% pxjahyper  : hyperref の直後に pxjahyper を読み込む（upLaTeX+dvipdfmx用）
+% nohyperref : hyperref の自動読み込みを抑止する
+\newif\ifacmast@uprightd
+\acmast@uprightdfalse
+\newif\ifacmast@everymath
+\acmast@everymathtrue
+\newif\ifacmast@pxjahyper
+\acmast@pxjahyperfalse
+\newif\ifacmast@hyperref
+\acmast@hyperreftrue
+
+\DeclareOption{uprightd}{\acmast@uprightdtrue}
+\DeclareOption{nodisplay}{\acmast@everymathfalse}
+\DeclareOption{pxjahyper}{\acmast@pxjahypertrue}
+\DeclareOption{nohyperref}{\acmast@hyperreffalse}
+\ProcessOptions\relax
+
+% ===== 数式・単位 =====
+\RequirePackage{xparse}    % 古いTeX Liveでも g 引数等を確実に動作させる
+\RequirePackage{mathtools} % amsmathを自動読み込み（\coloneqq等も利用可能）
+\RequirePackage{amssymb}
+\RequirePackage{amsthm}
+\RequirePackage{bm}
+\IfFileExists{cancel.sty}{%
+  \RequirePackage{cancel}%
+}{}
+\IfFileExists{siunitx.sty}{%
+  \RequirePackage{siunitx}%
+  \sisetup{
+    inter-unit-product = \ensuremath{{}\cdot{}},
+    per-mode = symbol,
+  }%
+  % siunitx v2 環境でも v3 の \qty / \unit 記法を使えるようにする互換設定
+  \@ifundefined{qty}{\let\qty\SI}{}%
+  \@ifundefined{unit}{\let\unit\si}{}%
+}{%
+  \PackageWarning{acmast}{siunitx.sty not found; skipping siunitx}%
+}
+
+% ===== 色・図表・レイアウト・装飾 =====
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\IfFileExists{multirow.sty}{%
+  \RequirePackage{multirow}%
+}{}
+\RequirePackage{longtable}
+\RequirePackage{booktabs}
+\RequirePackage{makecell}
+\RequirePackage{caption}
+\IfFileExists{subcaption.sty}{%
+  \RequirePackage{subcaption}%
+}{}
+\RequirePackage{here}
+\RequirePackage{multicol}
+\IfFileExists{enumitem.sty}{%
+  \RequirePackage{enumitem}%
+}{}
+\RequirePackage{listings}
+\IfFileExists{ascmac.sty}{%
+  \RequirePackage{ascmac}%
+}{%
+  \PackageWarning{acmast}{ascmac.sty not found; skipping ascmac}%
+}
+\IfFileExists{okumacro.sty}{%
+  \RequirePackage{okumacro}%
+}{%
+  \PackageWarning{acmast}{okumacro.sty not found; skipping okumacro}%
+}
+
+% ===== TikZ / PGFPlots =====
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{
+  arrows.meta,
+  positioning,
+  calc,
+  shapes.geometric,
+  shapes.misc,
+  decorations.pathreplacing,
+  patterns,
+  angles,
+  quotes
+}
+
+% ===== URL・ハイパーリンク（原則最後に読み込む） =====
+\RequirePackage{url}
+\ifacmast@hyperref
+  \ifacmast@pxjahyper
+    \PassOptionsToPackage{dvipdfmx}{hyperref}
+  \fi
+  \RequirePackage{hyperref}
+  \ifacmast@pxjahyper
+    \IfFileExists{pxjahyper.sty}{%
+      \RequirePackage{pxjahyper}%
+    }{%
+      \PackageWarning{acmast}{pxjahyper.sty not found; skipping pxjahyper}%
+    }
+  \fi
+\fi
+
+% ===== 文書・数式設定 =====
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+\ifacmast@everymath
+  \everymath{\displaystyle}
+\fi
+
+% ===== 微分・偏微分マクロ（physics非依存） =====
+\ifacmast@uprightd
+  \newcommand{\diffsym}{\mathrm{d}}
+\else
+  \newcommand{\diffsym}{d}
+\fi
+
+\NewDocumentCommand{\dd}{}{\mathop{}\!\diffsym}
+
+% 常微分: \dv{t}, \dv{x}{t}, \dv[2]{x}{t} / *付きでインライン (dx/dt)
+\NewDocumentCommand{\dv}{ s o m g }{%
+  \IfBooleanTF{#1}{%
+    \IfNoValueTF{#4}{%
+      \diffsym\IfValueT{#2}{^{#2}}/\diffsym#3\IfValueT{#2}{^{#2}}%
+    }{%
+      \diffsym\IfValueT{#2}{^{#2}}#3/\diffsym#4\IfValueT{#2}{^{#2}}%
+    }%
+  }{%
+    \IfNoValueTF{#4}{%
+      \dfrac{\diffsym\IfValueT{#2}{^{#2}}}{\diffsym#3\IfValueT{#2}{^{#2}}}%
+    }{%
+      \dfrac{\diffsym\IfValueT{#2}{^{#2}}#3}{\diffsym#4\IfValueT{#2}{^{#2}}}%
+    }%
+  }%
+}
+
+% 偏微分: \pdv{x}, \pdv{f}{x}, \pdv[2]{f}{x} / *付きでインライン
+\NewDocumentCommand{\pdv}{ s o m g }{%
+  \IfBooleanTF{#1}{%
+    \IfNoValueTF{#4}{%
+      \partial\IfValueT{#2}{^{#2}}/\partial #3\IfValueT{#2}{^{#2}}%
+    }{%
+      \partial\IfValueT{#2}{^{#2}}#3/\partial #4\IfValueT{#2}{^{#2}}%
+    }%
+  }{%
+    \IfNoValueTF{#4}{%
+      \dfrac{\partial\IfValueT{#2}{^{#2}}}{\partial #3\IfValueT{#2}{^{#2}}}%
+    }{%
+      \dfrac{\partial\IfValueT{#2}{^{#2}}#3}{\partial #4\IfValueT{#2}{^{#2}}}%
+    }%
+  }%
+}
+
+% 混合偏微分: \mpdv{f}{x}{y}
+\NewDocumentCommand{\mpdv}{ m m m }{%
+  \dfrac{\partial^2 #1}{\partial #2 \partial #3}%
+}
+
+% 熱力学の固定変数付き偏微分: \tpdv{U}{T}{V} / *付きでインライン
+\NewDocumentCommand{\tpdv}{ s m m m }{%
+  \IfBooleanTF{#1}{%
+    (\partial #2/\partial #3)_{#4}%
+  }{%
+    \left(\dfrac{\partial #2}{\partial #3}\right)_{#4}%
+  }%
+}
+
+% 汎関数微分: \fdv{q}, \fdv{S}{q}
+\NewDocumentCommand{\fdv}{ m g }{%
+  \IfNoValueTF{#2}{%
+    \dfrac{\delta}{\delta #1}%
+  }{%
+    \dfrac{\delta #1}{\delta #2}%
+  }%
+}
+
+% 代入・積分の評価棒: \eval{\dv{x}{t}}_{t=0}, \eval{F(x)}_{a}^{b}
+\NewDocumentCommand{\eval}{ m }{\left.#1\right|}
+
+% ===== ベクトル・演算子・自動伸縮括弧 =====
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\uvect}[1]{\hat{\bm{#1}}}
+\newcommand{\bnabla}{\bm{\nabla}}
+\newcommand{\const}{\mathrm{const.}}
+
+\DeclareMathOperator{\divOp}{div}
+\DeclareMathOperator{\rotOp}{rot}
+\DeclareMathOperator{\gradOp}{grad}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\diag}{diag}
+
+% mathtoolsによる括弧（*付きで自動伸縮，[\big]等で手動サイズ指定可能）
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\avg}{\langle}{\rangle}
+\DeclarePairedDelimiter{\bra}{\langle}{\rvert}
+\DeclarePairedDelimiter{\ket}{\lvert}{\rangle}
+\DeclarePairedDelimiterX{\braket}[2]{\langle}{\rangle}{#1\delimsize\vert#2}
+
+\endinput

@@ -1,0 +1,224 @@
+\documentclass[uplatex,a4paper,10pt,dvipdfmx]{jsarticle}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[pxjahyper]{acmast}
+
+\definecolor{acmaprimary}{RGB}{24, 62, 108}
+\definecolor{acmalight}{RGB}{240, 244, 250}
+\definecolor{acmagray}{RGB}{90, 98, 110}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=acmaprimary,
+  urlcolor=acmaprimary,
+  citecolor=acmaprimary,
+  pdftitle={acmast.sty 使用ガイド},
+}
+
+\setlength{\parskip}{5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{acmalight},
+  frame=single,
+  rulecolor=\color{acmaprimary!30},
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+  breaklines=true,
+  columns=fullflexible,
+}
+
+\newcommand{\cmd}[1]{\texttt{\textbackslash #1}}
+\newcommand{\notebox}[2]{%
+  \vspace{4pt}\noindent\colorbox{acmalight}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{3pt}\textbf{\color{acmaprimary}#1}\quad #2\vspace{3pt}%
+    }%
+  }\vspace{4pt}%
+}
+
+\begin{document}
+
+% ===== タイトルヘッダー =====
+{\noindent\color{acmaprimary}\rule{\linewidth}{1.5pt}}
+\vspace{6pt}
+
+{\sffamily\bfseries\LARGE\color{acmaprimary} \texttt{acmast.sty} 使用ガイド}
+
+\vspace{4pt}
+{\small\color{acmagray} 物理文書向け共通プリアンブル・\texttt{physics}パッケージ非依存マクロ集（2026/12/25版・upLaTeX版）}
+
+\vspace{4pt}
+{\noindent\color{acmaprimary!40}\rule{\linewidth}{0.6pt}}
+\vspace{8pt}
+
+\texttt{acmast.sty}は，物理の講義ノート・問題集・解説記事を執筆する際の共通パッケージ読み込みと数式マクロを1ファイルにまとめたスタイルファイルである．\texttt{documentclass}や余白（\texttt{geometry}）は文書ごとに調整する前提で含めておらず，\texttt{physics}パッケージに頼らず常微分・偏微分・熱力学偏微分・括弧類を簡潔に記述できる．本ガイド自体も\cmd{usepackage[pxjahyper]\{acmast\}}のみを読み込んで構成している．
+
+% ===== 1. 導入とオプション =====
+\section{導入とパッケージオプション}
+
+\texttt{acmast.sty}を\texttt{.tex}ファイルと同じディレクトリ（または\texttt{TEXMFHOME}配下）に配置し，文書クラスと余白設定の後に読み込む．\texttt{upLaTeX}+\texttt{dvipdfmx}でコンパイルする場合は，クラスオプションに\texttt{uplatex,dvipdfmx}，\texttt{acmast}に\texttt{pxjahyper}を指定する．
+
+\begin{lstlisting}[language={[LaTeX]TeX}]
+\documentclass[uplatex,a4paper,10pt,dvipdfmx]{jsarticle}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage[pxjahyper]{acmast} % add options as needed
+\end{lstlisting}
+
+読み込み時に指定できるオプションを表\ref{tab:options}に示す．複数指定する場合はカンマ区切りで並べる（例：\cmd{usepackage[pxjahyper,uprightd,nodisplay]\{acmast\}}）．
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\texttt{acmast.sty}のパッケージオプション}
+  \label{tab:options}
+  \begin{tabularx}{\linewidth}{lX}
+    \toprule
+    \textbf{オプション} & \textbf{動作（未指定時のデフォルト）} \\
+    \midrule
+    \texttt{uprightd} & 微分記号を立体 $\mathrm{d}$ に切り替える（デフォルトはイタリック $d$）． \\
+    \texttt{nodisplay} & \cmd{everymath\{\textbackslash displaystyle\}} を無効化する（デフォルトは有効）． \\
+    \texttt{pxjahyper} & \texttt{hyperref}直後に\texttt{pxjahyper}を読み込む（upLaTeX+dvipdfmxの日本語しおり用）． \\
+    \texttt{nohyperref} & \texttt{hyperref}の自動読み込みを抑止する（独自オプションで読み込む場合に使用）． \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ===== 2. 微分・偏微分マクロ =====
+\section{微分・偏微分マクロ（\texttt{physics}非依存）}
+
+\texttt{siunitx}（v3以降）の\cmd{qty}と競合する\texttt{physics}パッケージを排除し，\texttt{xparse}の\cmd{NewDocumentCommand}で微分マクロを定義している．一覧を表\ref{tab:diff}に示す．
+
+\begin{table}[!htbp]
+  \centering
+  \caption{微分・偏微分・評価棒マクロ一覧}
+  \label{tab:diff}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{入力} & \textbf{出力} & \textbf{用途・補足} \\
+    \midrule
+    \cmd{int f(x)\textbackslash dd x} & $\int f(x)\dd x$ & 積分の微分記号（自動で微小スペースを挿入） \\[6pt]
+    \cmd{dv\{t\}}, \cmd{dv\{x\}\{t\}} & $\dv{t}$, \quad $\dv{x}{t}$ & 常微分（1引数で演算子，2引数で分数形式） \\[8pt]
+    \cmd{dv[2]\{x\}\{t\}} & $\dv[2]{x}{t}$ & 高階常微分（オプション引数に階数を指定） \\[8pt]
+    \cmd{dv*\{x\}\{t\}}, \cmd{dv*[2]\{x\}\{t\}} & $\dv*{x}{t}$, \quad $\dv*[2]{x}{t}$ & 星付きで文中・添字向けの斜線形式 \\[5pt]
+    \cmd{pdv\{x\}}, \cmd{pdv\{f\}\{x\}} & $\pdv{x}$, \quad $\pdv{f}{x}$ & 偏微分（1引数で演算子，2引数で分数形式） \\[8pt]
+    \cmd{pdv[2]\{f\}\{x\}}, \cmd{pdv*\{f\}\{x\}} & $\pdv[2]{f}{x}$, \quad $\pdv*{f}{x}$ & 高階偏微分および斜線形式 \\[8pt]
+    \cmd{mpdv\{f\}\{x\}\{y\}} & $\mpdv{f}{x}{y}$ & 2階混合偏微分 \\[8pt]
+    \cmd{tpdv\{U\}\{T\}\{V\}}, \cmd{tpdv*\{U\}\{T\}\{V\}} & $\tpdv{U}{T}{V}$, \quad $\tpdv*{U}{T}{V}$ & 固定変数付きの偏微分（熱力学用） \\[10pt]
+    \cmd{fdv\{q\}}, \cmd{fdv\{S\}\{q\}} & $\fdv{q}$, \quad $\fdv{S}{q}$ & 変分・汎関数微分 \\[8pt]
+    \cmd{eval\{\textbackslash dv\{x\}\{t\}\}\_\{t=0\}} & $\eval{\dv{x}{t}}_{t=0}$ & 微分や定積分の評価棒 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\notebox{設計上の補足}{熱力学用の固定変数付き偏微分を\cmd{pdv}の末尾オプション引数ではなく\cmd{tpdv}として分離してあるのは，\cmd{pdv\{f\}\{x\}[a+b]}のように直後に角括弧が続く式で誤って吸い込まれる事故を防ぐためである．}
+
+\subsection*{記述例（解析力学・熱力学）}
+Euler--Lagrange方程式，作用の変分，熱力学の定積比熱の関係式は次のように簡潔に書ける．
+\begin{align*}
+  \dv{t}\left(\pdv{L}{\dot{q}}\right) - \pdv{L}{q} &= 0, &
+  \fdv{S}{q(t)} &= 0, &
+  C_V &\coloneqq \tpdv{U}{T}{V} = T\tpdv{S}{T}{V}.
+\end{align*}
+
+% ===== 3. ベクトル・演算子・括弧 =====
+\section{ベクトル・演算子・自動伸縮括弧}
+
+ベクトル記法・よく使う数学演算子・\texttt{mathtools}による括弧類を表\ref{tab:ops}にまとめる．\texttt{mathtools}製の括弧は星付き（例：\cmd{abs*\{...\}}）で自動伸縮し，\cmd{abs[\textbackslash big]\{...\}}のようにサイズを明示することもできる．
+
+\begin{table}[!htbp]
+  \centering
+  \caption{ベクトル・演算子・括弧マクロ一覧}
+  \label{tab:ops}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{入力} & \textbf{出力} & \textbf{用途・補足} \\
+    \midrule
+    \cmd{vect\{E\}}, \cmd{uvect\{r\}}, \cmd{bnabla} & $\vect{E}$, \ $\uvect{r}$, \ $\bnabla$ & 太字ベクトル，単位ベクトル，太字ナブラ \\
+    \cmd{divOp}, \cmd{rotOp}, \cmd{gradOp} & $\divOp$, \ $\rotOp$, \ $\gradOp$ & ベクトル解析演算子（既存の\cmd{div}記号と非衝突） \\
+    \cmd{Tr}, \cmd{diag}, \cmd{const} & $\Tr$, \ $\diag$, \ $\const$ & トレース，対角行列，定数表記 \\
+    \cmd{abs*\{x\}}, \cmd{norm*\{\textbackslash vect\{v\}\}} & $\abs*{x}$, \ $\norm*{\vect{v}}$ & 絶対値・ノルム（星付きで自動伸縮） \\
+    \cmd{avg*\{A\}} & $\avg*{A}$ & 統計平均・期待値 \\
+    \cmd{bra\{\textbackslash psi\}}, \cmd{ket\{\textbackslash phi\}}, \cmd{braket*\{\textbackslash psi\}\{\textbackslash phi\}} & $\bra{\psi}$, \ $\ket{\phi}$, \ $\braket*{\psi}{\phi}$ & Diracのブラ・ケット記法 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection*{記述例（電磁気学・量子力学）}
+\begin{align*}
+  \divOp\vect{E} &= \dfrac{\rho}{\varepsilon_0}, &
+  \rotOp\vect{E} &= -\pdv{\vect{B}}{t}, &
+  \avg*{\hat{H}} &= \braket*{\psi}{\hat{H}\psi} = \int_{-\infty}^{\infty} \psi^*(x)\hat{H}\psi(x)\dd x.
+\end{align*}
+
+% ===== 4. SI単位と数値表記 =====
+\section{SI単位と数値表記（\texttt{siunitx}）}
+
+\texttt{physics}パッケージを外したことで，\texttt{siunitx}（v3）の標準コマンド\cmd{qty}・\cmd{unit}・\cmd{num}・\cmd{ang}が競合なく使える．\texttt{acmast.sty}では単位積を中黒（\texttt{inter-unit-product}），除算を斜線（\texttt{per-mode=symbol}）に設定しており，古い\texttt{siunitx} v2環境でも\cmd{qty}・\cmd{unit}が動くよう互換エイリアスを備えている（表\ref{tab:si}）．
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\texttt{siunitx}の主要コマンド例}
+  \label{tab:si}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\linewidth}{l l X}
+    \toprule
+    \textbf{入力} & \textbf{出力} & \textbf{用途} \\
+    \midrule
+    \cmd{qty\{9.8\}\{\textbackslash m\textbackslash per\textbackslash s\textbackslash squared\}} & \qty{9.8}{\m\per\s\squared} & 数値とSI単位（\texttt{per-mode=symbol}） \\
+    \cmd{qty[per-mode=power]\{9.8\}\{\textbackslash m\textbackslash per\textbackslash s\textbackslash squared\}} & \qty[per-mode=power]{9.8}{\m\per\s\squared} & べき乗形式への一時切替 \\
+    \cmd{qty\{9.81(2)\}\{\textbackslash m\textbackslash per\textbackslash s\textbackslash squared\}} & \qty{9.81(2)}{\m\per\s\squared} & 不確かさ付き物理量 \\
+    \cmd{unit\{\textbackslash kg\textbackslash m\textbackslash per\textbackslash s\textbackslash squared\}} & \unit{\kg\m\per\s\squared} & 単位のみの出力 \\
+    \cmd{num\{6.022e23\}} & \num{6.022e23} & 指数表記の数値 \\
+    \cmd{ang\{30;15;0\}} & \ang{30;15;0} & 角度（度・分・秒） \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ===== 5. 同梱パッケージと図表テスト =====
+\section{同梱パッケージと実運用上の注意}
+
+\texttt{acmast.sty}は以下のパッケージと設定を適切な順序（\texttt{hyperref}を末尾）で一括読み込みする．
+
+\begin{itemize}
+  \item \textbf{数式・単位}：\texttt{xparse}，\texttt{mathtools}（\texttt{amsmath}含む），\texttt{amssymb}，\texttt{amsthm}，\texttt{bm}，\texttt{cancel}，\texttt{siunitx}．
+  \item \textbf{色・表組}：\texttt{xcolor}，\texttt{array}，\texttt{tabularx}，\texttt{multirow}，\texttt{longtable}，\texttt{booktabs}，\texttt{makecell}．
+  \item \textbf{図・レイアウト・装飾}：\texttt{graphicx}，\texttt{caption}，\texttt{subcaption}，\texttt{here}，\texttt{multicol}，\texttt{enumitem}，\texttt{listings}，\texttt{ascmac}，\texttt{okumacro}．
+  \item \textbf{描画}：\texttt{tikz}（\texttt{arrows.meta}, \texttt{positioning}, \texttt{calc}, \texttt{shapes.geometric}, \texttt{shapes.misc}, \texttt{decorations.pathreplacing}, \texttt{patterns}, \texttt{angles}, \texttt{quotes}），\texttt{pgfplots}（\texttt{compat=1.18}，\texttt{groupplots}読み込み済み）．
+  \item \textbf{リンク・階層}：\texttt{url}，\texttt{hyperref}，\texttt{pxjahyper}（オプション），\texttt{secnumdepth=4}，\texttt{tocdepth=4}．
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.72\linewidth,
+      height=4.4cm,
+      xlabel={$t$},
+      ylabel={$x(t)$},
+      xmin=0, xmax=12,
+      ymin=-1.1, ymax=1.1,
+      axis lines=middle,
+      grid=both,
+      grid style={line width=0.2pt, draw=gray!25},
+      samples=160,
+      domain=0:12,
+      every axis x label/.style={at={(ticklabel* cs:1.02)}, anchor=west},
+      every axis y label/.style={at={(ticklabel* cs:1.02)}, anchor=south},
+    ]
+      \addplot[acmaprimary, thick] {exp(-0.22*x)*cos(deg(2.2*x))};
+      \addplot[acmagray, dashed, thin] {exp(-0.22*x)};
+      \addplot[acmagray, dashed, thin] {-exp(-0.22*x)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{\texttt{acmast.sty}の\texttt{pgfplots}設定による減衰振動 $x(t)=e^{-\gamma t}\cos(\omega t)$ の描画例}
+  \label{fig:damped}
+\end{figure}
+
+\notebox{コンパイル手順と運用メモ}{\texttt{uplatex acmast\_guide.tex}を2回実行した後，\texttt{dvipdfmx acmast\_guide.dvi}でPDFを生成する（\texttt{latexmk -pdfdvi}等でも可）．表組やTikZノード内で数式が縦に広がりすぎる場合は\texttt{nodisplay}オプションを指定して\cmd{everymath}を解除すると収まりがよくなる（その場合も\cmd{dv}・\cmd{pdv}は\cmd{dfrac}で大きく組まれる）．}
+
+\end{document}
